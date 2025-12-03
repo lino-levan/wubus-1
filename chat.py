@@ -150,14 +150,14 @@ class GPT(nn.Module):
         return logits
 
     @torch.inference_mode()
-    def generate(self, tokens, max_tokens, temperature=1.0, top_k=None, seed=42):
+    def generate(self, tokens, max_tokens, temperature=1.0, top_k=None):
         """Simple autoregressive generation"""
         assert isinstance(tokens, list)
         device = self.transformer.wte.weight.device
         rng = None
         if temperature > 0:
             rng = torch.Generator(device=device)
-            rng.manual_seed(seed)
+            rng.seed()
         ids = torch.tensor([tokens], dtype=torch.long, device=device)
         for _ in range(max_tokens):
             logits = self.forward(ids)
@@ -229,7 +229,9 @@ def load_model(model_path, device="cpu"):
 
     # Convert bfloat16 to float32 and remove torch compile prefix
     checkpoint = {
-        k.removeprefix("_orig_mod."): v.float() if hasattr(v, "dtype") and v.dtype == torch.bfloat16 else v
+        k.removeprefix("_orig_mod."): v.float()
+        if hasattr(v, "dtype") and v.dtype == torch.bfloat16
+        else v
         for k, v in checkpoint.items()
     }
 
